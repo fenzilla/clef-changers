@@ -1,0 +1,963 @@
+<title>Clef Changers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a working desk. Settings strip on top, then one row per page: the scan on the left, the converted sheet on paper to the right. */
+:root {
+  --bg: #edf0f3;
+  --surface: #ffffff;
+  --surface-2: #e3e8ed;
+  --fg: #16202a;
+  --muted: #586675;
+  --line: #ccd5de;
+  --accent: #1c5a8a;
+  --accent-fg: #ffffff;
+  --accent-soft: #dbe9f5;
+  --brass: #94630f;
+  --ok: #2b7347;
+  --warn: #8d6100;
+  --err: #b0362a;
+  --paper: #fdfdfb;
+  --ink: #151515;
+  --paper-line: #d9d6cc;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10151b; --surface: #18202a; --surface-2: #222c38; --fg: #e5ebf1; --muted: #98a6b4;
+    --line: #2e3a47; --accent: #72b2e2; --accent-fg: #0a1824; --accent-soft: #1c3247; --brass: #d8a44c;
+    --ok: #6cc18a; --warn: #e3b850; --err: #f07f72; --paper: #f6f5f0; --ink: #151515; --paper-line: #b9b5aa;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10151b; --surface: #18202a; --surface-2: #222c38; --fg: #e5ebf1; --muted: #98a6b4;
+  --line: #2e3a47; --accent: #72b2e2; --accent-fg: #0a1824; --accent-soft: #1c3247; --brass: #d8a44c;
+  --ok: #6cc18a; --warn: #e3b850; --err: #f07f72; --paper: #f6f5f0; --ink: #151515; --paper-line: #b9b5aa;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 24px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+h2 { font-size: 1.25rem; font-weight: 700; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; color: var(--muted); }
+
+/* Header */
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; }
+.top .intro { display: grid; gap: 10px; max-width: 34rem; min-width: 0; }
+.top .intro p { color: var(--muted); }
+.clefs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: min(100%, 440px); }
+.clefs figure { margin: 0; display: grid; gap: 2px; justify-items: center; }
+.clefs .mini { background: var(--paper); color: var(--ink); border-radius: 6px; width: 100%; padding: 2px 0; }
+.clefs figcaption { font-size: 0.72rem; color: var(--muted); text-align: center; line-height: 1.25; }
+.clefs figcaption b { color: var(--fg); font-weight: 600; display: block; }
+.clefs-title { grid-column: 1 / -1; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+
+/* Settings */
+.settings { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: grid; grid-template-columns: 1.1fr 1fr 1.4fr; }
+.settings > section { padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.settings > section + section { border-left: 1px solid var(--line); }
+.step-head { display: flex; align-items: baseline; gap: 8px; }
+.step-head .n { font-family: var(--font-mono); color: var(--brass); font-size: 0.85rem; }
+.drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 18px 14px; text-align: center; display: grid; gap: 6px; justify-items: center; cursor: pointer; background: var(--surface-2); transition: border-color .15s, background .15s; }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.drop strong { font-weight: 600; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+select, textarea { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; min-width: 0; }
+select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.hint { font-size: 0.82rem; color: var(--muted); }
+
+button { font: inherit; font-weight: 500; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 8px 14px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button.small { padding: 5px 10px; font-size: 0.85rem; }
+button.link { border: none; background: none; color: var(--accent); padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Status bar */
+.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.bar .left { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.bar .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.progress { font-size: 0.9rem; color: var(--muted); }
+.notice { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; font-size: 0.9rem; }
+.notice.err { background: color-mix(in srgb, var(--err) 14%, var(--surface)); }
+
+/* Pages */
+.pages { display: grid; gap: 18px; }
+.page { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.page-head h3 { min-width: 0; overflow-wrap: anywhere; }
+.page-head .spacer { flex: 1; }
+.chip { font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 2px 10px; border: 1px solid currentColor; white-space: nowrap; }
+.chip.waiting { color: var(--muted); }
+.chip.reading { color: var(--accent); }
+.chip.done { color: var(--ok); }
+.chip.low { color: var(--warn); }
+.chip.error { color: var(--err); }
+.chip.example { color: var(--brass); }
+.page-body { display: grid; grid-template-columns: 230px minmax(0, 1fr); }
+.orig { padding: 14px; border-right: 1px solid var(--line); display: grid; gap: 8px; align-content: start; background: var(--surface-2); }
+.orig img { width: 100%; border-radius: 4px; border: 1px solid var(--line); background: #fff; display: block; }
+.orig .placeholder { aspect-ratio: 8.5 / 11; max-width: 100%; border: 1px dashed var(--line); border-radius: 4px; display: grid; place-items: center; text-align: center; padding: 12px; font-size: 0.82rem; color: var(--muted); }
+.result { padding: 14px 16px 16px; display: grid; gap: 10px; min-width: 0; }
+.result-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; color: var(--muted); }
+.result-meta b { color: var(--fg); font-weight: 600; }
+.sheet { background: var(--paper); color: var(--ink); border-radius: 6px; box-shadow: 0 0 0 1px var(--paper-line); padding: 8px 10px; min-height: 120px; overflow-x: auto; }
+.sheet.empty { display: grid; place-items: center; color: #6a6a6a; font-size: 0.9rem; padding: 28px; text-align: center; }
+.reading-msg { display: flex; gap: 10px; align-items: center; }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .3; animation: pulse 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes pulse { 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; opacity: .7; } .drop { transition: none; } }
+details.fix { border-top: 1px dashed var(--line); padding-top: 8px; }
+details.fix summary { cursor: pointer; font-size: 0.88rem; color: var(--accent); font-weight: 500; }
+details.fix .inner { display: grid; gap: 8px; padding-top: 8px; }
+details.fix textarea { font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.45; min-height: 170px; resize: vertical; white-space: pre; overflow-x: auto; }
+.warnings { font-size: 0.8rem; color: var(--warn); font-family: var(--font-mono); display: grid; gap: 2px; }
+.page-note { font-size: 0.85rem; color: var(--muted); }
+
+.output-box { display: grid; gap: 8px; }
+.output-box textarea { font-family: var(--font-mono); font-size: 0.8rem; min-height: 200px; white-space: pre; }
+
+footer { font-size: 0.82rem; color: var(--muted); display: grid; gap: 4px; max-width: 70ch; }
+
+@media (max-width: 900px) {
+  .settings { grid-template-columns: 1fr; }
+  .settings > section + section { border-left: none; border-top: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+  .page-body { grid-template-columns: 1fr; }
+  .orig { border-right: none; border-bottom: 1px solid var(--line); grid-template-columns: 110px 1fr; align-items: start; }
+  .row3 { grid-template-columns: 1fr 1fr; }
+  .clefs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="intro">
+      <h1>Clef Changers</h1>
+      <p>Upload sheet music as a PDF or photo. Each page is read one at a time, then rewritten in the clef and key your instrument reads.</p>
+    </div>
+    <div class="clefs" aria-label="Middle C in each clef">
+      <div class="clefs-title">Middle C in each clef</div>
+      <figure><div class="mini" id="mini-treble"></div><figcaption><b>Treble</b>G clef</figcaption></figure>
+      <figure><div class="mini" id="mini-alto"></div><figcaption><b>Alto</b>C clef, line 3</figcaption></figure>
+      <figure><div class="mini" id="mini-tenor"></div><figcaption><b>Tenor</b>C clef, line 4</figcaption></figure>
+      <figure><div class="mini" id="mini-bass"></div><figcaption><b>Bass</b>F clef</figcaption></figure>
+    </div>
+  </header>
+
+  <div class="settings">
+    <section>
+      <div class="step-head"><span class="n">1</span><h2>Add your music</h2></div>
+      <label class="drop" id="drop" for="file">
+        <input type="file" id="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" multiple>
+        <strong>Choose a PDF or images</strong>
+        <span class="hint">or drop them here. PDF, PNG, JPG or WebP.</span>
+      </label>
+      <p class="hint">Phone photos work best flat, in good light, with the whole page in frame. <button class="link" id="add-typed" type="button">Type notation instead</button></p>
+    </section>
+    <section>
+      <div class="step-head"><span class="n">2</span><h2>It's written for</h2></div>
+      <div class="field">
+        <label for="source">Original instrument</label>
+        <select id="source"></select>
+      </div>
+      <p class="hint">Most piano, flute, violin and vocal music is at concert pitch. Pick a transposing instrument if the part is written for one.</p>
+    </section>
+    <section>
+      <div class="step-head"><span class="n">3</span><h2>Change it to</h2></div>
+      <div class="field">
+        <label for="target">New instrument or clef</label>
+        <select id="target"></select>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="clef">Clef</label>
+          <select id="clef">
+            <option value="auto">Instrument's usual</option>
+            <option value="treble">Treble</option>
+            <option value="alto">Alto</option>
+            <option value="tenor">Tenor</option>
+            <option value="bass">Bass</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="octave">Octave</label>
+          <select id="octave">
+            <option value="auto">Fit the staff</option>
+            <option value="0">Keep as is</option>
+            <option value="1">Up 1 octave</option>
+            <option value="-1">Down 1 octave</option>
+            <option value="2">Up 2 octaves</option>
+            <option value="-2">Down 2 octaves</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="staves">Staves</label>
+          <select id="staves">
+            <option value="all">All staves</option>
+            <option value="top">Top staff only</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint">"Fit the staff" moves the music by whole octaves so most notes sit on the staff instead of on ledger lines.</p>
+    </section>
+  </div>
+
+  <div class="bar">
+    <div class="left">
+      <button class="primary" id="read" type="button">Read pages</button>
+      <button id="stop" type="button" hidden>Stop</button>
+      <span class="progress" id="progress" aria-live="polite"></span>
+    </div>
+    <div class="actions">
+      <button id="dl-pdf" type="button">Download PDF</button>
+      <button id="dl-abc" type="button">Download ABC</button>
+      <button id="copy-abc" type="button">Copy ABC</button>
+      <button id="clear" type="button">Clear pages</button>
+    </div>
+  </div>
+  <div class="notice" id="notice" hidden></div>
+
+  <div class="pages" id="pages"></div>
+
+  <div class="output-box" id="output-box" hidden>
+    <label class="label" for="output-text">Converted notation (ABC). Select it and copy.</label>
+    <textarea id="output-text" readonly></textarea>
+  </div>
+
+  <footer>
+    <p>Pages are read by Claude using your own Claude account. Reading music from a picture is not perfect, so check each page against the original. Open "Fix the notation" under any page to correct a note; the converted sheet updates as you type.</p>
+    <p>The notation is ABC, a plain-text music format that MuseScore and other programs can import.</p>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function () {
+"use strict";
+
+// ---------- Instruments: semis = written pitch minus sounding pitch ----------
+const INSTRUMENTS = [
+  { group: "Just change the clef (same pitch)", items: [
+    ["clef-treble", "Treble clef", "treble", 0],
+    ["clef-alto", "Alto clef", "alto", 0],
+    ["clef-tenor", "Tenor clef", "tenor", 0],
+    ["clef-bass", "Bass clef", "bass", 0],
+  ]},
+  { group: "Strings", items: [
+    ["violin", "Violin", "treble", 0],
+    ["viola", "Viola", "alto", 0],
+    ["cello", "Cello", "bass", 0],
+    ["cello-tenor", "Cello (tenor clef)", "tenor", 0],
+    ["bass", "Double bass", "bass", 12],
+    ["guitar", "Guitar", "treble", 12],
+    ["bass-guitar", "Bass guitar", "bass", 12],
+  ]},
+  { group: "Woodwinds", items: [
+    ["flute", "Flute", "treble", 0],
+    ["piccolo", "Piccolo", "treble", -12],
+    ["alto-flute", "Alto flute in G", "treble", 5],
+    ["oboe", "Oboe", "treble", 0],
+    ["english-horn", "English horn in F", "treble", 7],
+    ["clarinet", "Clarinet in B\u266D", "treble", 2],
+    ["clarinet-a", "Clarinet in A", "treble", 3],
+    ["bass-clarinet", "Bass clarinet in B\u266D", "treble", 14],
+    ["bassoon", "Bassoon", "bass", 0],
+    ["soprano-sax", "Soprano sax in B\u266D", "treble", 2],
+    ["alto-sax", "Alto sax in E\u266D", "treble", 9],
+    ["tenor-sax", "Tenor sax in B\u266D", "treble", 14],
+    ["bari-sax", "Baritone sax in E\u266D", "treble", 21],
+  ]},
+  { group: "Brass", items: [
+    ["trumpet", "Trumpet in B\u266D", "treble", 2],
+    ["horn", "Horn in F", "treble", 7],
+    ["trombone", "Trombone", "bass", 0],
+    ["euphonium", "Euphonium (bass clef)", "bass", 0],
+    ["baritone-tc", "Baritone / euphonium (treble clef, B\u266D)", "treble", 14],
+    ["tuba", "Tuba", "bass", 0],
+  ]},
+  { group: "Voice and keyboard", items: [
+    ["voice-high", "Soprano or alto voice", "treble", 0],
+    ["voice-tenor", "Tenor voice", "treble", 12],
+    ["voice-bass", "Baritone or bass voice", "bass", 0],
+    ["piano", "Piano", "treble", 0],
+  ]},
+];
+const BY_ID = {};
+INSTRUMENTS.forEach(g => g.items.forEach(([id, name, clef, semis]) => { BY_ID[id] = { id, name, clef, semis }; }));
+BY_ID["concert"] = { id: "concert", name: "Concert pitch", clef: "treble", semis: 0 };
+
+// Middle line of each clef, in abcjs pitch steps (0 = middle C).
+const CLEF_CENTER = { treble: 6, alto: 0, tenor: -2, bass: -6 };
+const CLEF_NAME = { treble: "Treble clef", alto: "Alto clef", tenor: "Tenor clef", bass: "Bass clef" };
+
+// ---------- Example (Beethoven, public domain) ----------
+const EXAMPLE_ABC = [
+  "X:1",
+  "T:Ode to Joy",
+  "C:L. van Beethoven",
+  "M:4/4",
+  "L:1/4",
+  "Q:1/4=104",
+  "K:D clef=treble",
+  "|: F F G A | A G F E | D D E F |1 F3/2 E/ E2 :|2 E3/2 D/ D2 |",
+  "E E F D | E F/G/ F D | E F/G/ F E | D E A,2 |",
+  "F F G A | A G F E | D D E F | E3/2 D/ D2 |]",
+].join("\n");
+
+// ---------- State ----------
+const S = {
+  pages: [],
+  source: "concert",
+  target: "viola",
+  clef: "auto",
+  octave: "auto",
+  staves: "all",
+  running: false,
+  stopRequested: false,
+  ctl: null,
+  loading: 0,
+};
+let uid = 0;
+let sampleFn = null, sampleLimits = null, downloads = null, claudeChecked = false;
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+// ---------- Settings UI ----------
+function fillSelect(sel, includeConcert, value) {
+  sel.textContent = "";
+  if (includeConcert) {
+    const o = el("option", null, "Concert pitch (piano, flute, violin, voice and most music)");
+    o.value = "concert"; sel.append(o);
+  }
+  INSTRUMENTS.forEach(g => {
+    if (includeConcert && g.group.startsWith("Just change")) return;
+    const og = document.createElement("optgroup"); og.label = g.group;
+    g.items.forEach(([id, name]) => { const o = el("option", null, name); o.value = id; og.append(o); });
+    sel.append(og);
+  });
+  sel.value = value;
+}
+fillSelect($("source"), true, S.source);
+fillSelect($("target"), false, S.target);
+["source", "target", "clef", "octave", "staves"].forEach(k => {
+  $(k).addEventListener("change", e => { S[k] = e.target.value; renderAllResults(); });
+});
+
+// ---------- Mini clef strip ----------
+function renderMinis() {
+  if (!window.ABCJS) return;
+  ["treble", "alto", "tenor", "bass"].forEach(c => {
+    ABCJS.renderAbc("mini-" + c, `X:1\nL:1/4\nK:C clef=${c}\nC4|]`, {
+      staffwidth: 70, scale: 0.62, paddingtop: 0, paddingbottom: 0, paddingleft: 4, paddingright: 4, responsive: "resize",
+    });
+  });
+}
+
+// ---------- ABC transforms ----------
+const CLEF_WORDS = /\s+(treble|bass|alto|tenor|baritone|bass3|mezzo|mezzosoprano|soprano|perc|none)([+-]8)?(?=\s|$)/gi;
+function stripClef(fieldBody) {
+  return fieldBody.replace(/\s*clef\s*=\s*[^\s\]]+/gi, "").replace(/\s*middle\s*=\s*[^\s\]]+/gi, "");
+}
+function setClef(abc, clef) {
+  let out = abc.split(/\r?\n/).map(line => {
+    const m = line.match(/^([KV]):(.*)$/);
+    if (!m) return line;
+    let body = stripClef(m[2]);
+    if (m[1] === "K") body = body.replace(CLEF_WORDS, "");
+    else body = body.replace(/^(\s*\S+)((?:\s+[^\s=]+=(?:"[^"]*"|\S+))*)\s+(treble|bass|alto|tenor)([+-]8)?(?=\s|$)/i, "$1$2");
+    return `${m[1]}:${body.replace(/\s+$/, "")} clef=${clef}`;
+  }).join("\n");
+  out = out.replace(/\[([KV]):([^\]]*)\]/g, (all, f, body) => `[${f}:${stripClef(body)}]`);
+  return out;
+}
+function keepTopVoice(abc) {
+  const lines = abc.split(/\r?\n/);
+  const ids = [];
+  lines.forEach(l => {
+    const m = l.match(/^V:\s*([^\s\]]+)/) || l.match(/^\[V:\s*([^\s\]]+)/);
+    if (m && !ids.includes(m[1])) ids.push(m[1]);
+  });
+  if (ids.length < 2) return abc;
+  const first = ids[0];
+  let current = null;
+  const out = [];
+  for (const l of lines) {
+    if (/^%%\s*(score|staves)\b/i.test(l)) continue;
+    let m = l.match(/^V:\s*([^\s\]]+)/);
+    if (m) { current = m[1]; if (current === first) out.push(l); continue; }
+    m = l.match(/^\[V:\s*([^\s\]]+)[^\]]*\]/);
+    if (m) { current = m[1]; if (current === first) out.push(l); continue; }
+    if (/^[A-VX-Za-vx-z]:/.test(l) && !/^w:/i.test(l)) { out.push(l); continue; }
+    if (current === null || current === first) out.push(l);
+  }
+  return out.join("\n");
+}
+function medianPitch(abc) {
+  try {
+    const tune = ABCJS.parseOnly(abc)[0];
+    const ps = [];
+    (tune.lines || []).forEach(line => (line.staff || []).forEach(st => (st.voices || []).forEach(v => v.forEach(e => {
+      if (e.el_type === "note" && e.pitches && !e.rest) e.pitches.forEach(p => ps.push(p.pitch));
+    }))));
+    if (!ps.length) return null;
+    ps.sort((a, b) => a - b);
+    return ps[Math.floor(ps.length / 2)];
+  } catch (e) { return null; }
+}
+function plan(abc) {
+  const src = BY_ID[S.source] || BY_ID.concert;
+  const tgt = BY_ID[S.target] || BY_ID.viola;
+  let text = abc;
+  if (S.staves === "top") text = keepTopVoice(text);
+  const clef = S.clef === "auto" ? tgt.clef : S.clef;
+  text = setClef(text, clef);
+  const base = tgt.semis - src.semis;
+  let oct = 0;
+  if (S.octave === "auto") {
+    const med = medianPitch(text);
+    if (med != null) {
+      let best = Infinity;
+      for (let k = -3; k <= 3; k++) {
+        const d = Math.abs(med + (base + 12 * k) * 7 / 12 - CLEF_CENTER[clef]);
+        if (d < best - 0.01) { best = d; oct = k; }
+      }
+    }
+  } else oct = parseInt(S.octave, 10) || 0;
+  return { text, semis: base + 12 * oct, clef, target: tgt };
+}
+const INTERVALS = ["", "a minor second", "a major second", "a minor third", "a major third", "a perfect fourth", "a tritone", "a perfect fifth", "a minor sixth", "a major sixth", "a minor seventh", "a major seventh"];
+function describeShift(semis) {
+  if (semis === 0) return "Same pitch as the original";
+  const a = Math.abs(semis), oct = Math.floor(a / 12), r = a % 12;
+  const parts = [];
+  if (r) parts.push(INTERVALS[r]);
+  if (oct) parts.push(oct === 1 ? "an octave" : oct + " octaves");
+  return (semis > 0 ? "Up " : "Down ") + parts.join(" and ");
+}
+function headerContext() {
+  // Key, meter and note length in effect at the end of the last page read.
+  for (let i = S.pages.length - 1; i >= 0; i--) {
+    const p = S.pages[i];
+    if (p.status !== "done" || p.example || !p.abc) continue;
+    const ctx = {};
+    p.abc.split(/\r?\n/).forEach(l => {
+      const m = l.match(/^([KML]):\s*(.*)$/); if (m) ctx[m[1]] = m[2].trim();
+    });
+    const inl = p.abc.match(/\[([KM]):[^\]]*\]/g) || [];
+    inl.forEach(s => { const m = s.match(/\[([KM]):([^\]]*)\]/); ctx[m[1]] = m[2].trim(); });
+    return ctx;
+  }
+  return null;
+}
+
+// ---------- Page images ----------
+function canvasToBlob(c, type, q) { return new Promise(res => c.toBlob(res, type || "image/png", q)); }
+function thumbOf(canvas) {
+  const w = 360, h = Math.round(canvas.height * w / canvas.width);
+  const t = document.createElement("canvas"); t.width = w; t.height = h;
+  const x = t.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(canvas, 0, 0, w, h);
+  return t.toDataURL("image/jpeg", 0.82);
+}
+async function splitStrips(blob, n) {
+  const bmp = await createImageBitmap(blob);
+  const W = bmp.width, H = bmp.height;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(bmp, 0, 0);
+  const data = x.getImageData(0, 0, W, H).data;
+  const rows = new Uint32Array(H), cols = new Uint32Array(W);
+  for (let y = 0; y < H; y++) {
+    let cnt = 0; const o = y * W * 4;
+    for (let i = 0; i < W; i++) {
+      const k = o + i * 4;
+      if (data[k] * 0.3 + data[k + 1] * 0.59 + data[k + 2] * 0.11 < 150) { cnt++; cols[i]++; }
+    }
+    rows[y] = cnt;
+  }
+  // Trim blank margins.
+  const rT = Math.max(2, W * 0.003), cT = Math.max(2, H * 0.003);
+  let top = 0, bot = H - 1, left = 0, right = W - 1;
+  while (top < H - 1 && rows[top] < rT) top++;
+  while (bot > top && rows[bot] < rT) bot--;
+  while (left < W - 1 && cols[left] < cT) left++;
+  while (right > left && cols[right] < cT) right--;
+  const pad = Math.round(Math.min(W, H) * 0.01);
+  top = Math.max(0, top - pad); bot = Math.min(H - 1, bot + pad);
+  left = Math.max(0, left - pad); right = Math.min(W - 1, right + pad);
+  const ch = bot - top + 1, cw = right - left + 1;
+  if (ch < cw * 0.9) n = Math.min(n, 2);
+  if (ch < cw * 0.5) n = 1;
+  // Cut between systems: the emptiest row near each split point.
+  const cuts = [top];
+  for (let i = 1; i < n; i++) {
+    const target = top + ch * i / n, span = ch * 0.13;
+    let best = Infinity, bestY = Math.round(target);
+    for (let y = Math.round(target - span); y <= Math.round(target + span); y++) {
+      if (y <= cuts[cuts.length - 1] + 10 || y >= bot) continue;
+      const score = rows[y] * 1000 + Math.abs(y - target);
+      if (score < best) { best = score; bestY = y; }
+    }
+    cuts.push(bestY);
+  }
+  cuts.push(bot + 1);
+  const out = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const h = cuts[i + 1] - cuts[i];
+    if (h < 8) continue;
+    const s = document.createElement("canvas"); s.width = cw; s.height = h;
+    s.getContext("2d").drawImage(c, left, cuts[i], cw, h, 0, 0, cw, h);
+    out.push(await canvasToBlob(s, "image/png"));
+  }
+  bmp.close && bmp.close();
+  return out;
+}
+async function addPageFromCanvas(canvas, name) {
+  const blob = await canvasToBlob(canvas, "image/png");
+  const page = { id: ++uid, name, thumb: thumbOf(canvas), src: blob, status: "waiting", abc: "", conf: "", note: "" };
+  S.pages.push(page);
+  renderPages();
+  kick();
+}
+async function loadFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  hideNotice();
+  S.pages = S.pages.filter(p => !p.example);
+  renderPages();
+  S.loading++;
+  updateBar();
+  try {
+    for (const f of files) {
+      const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+      try {
+        if (isPdf) {
+          if (!window.pdfjsLib) throw new Error("The PDF reader did not load. Reload the page and try again.");
+          const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }).promise;
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const pg = await pdf.getPage(i);
+            const v1 = pg.getViewport({ scale: 1 });
+            const vp = pg.getViewport({ scale: Math.min(4, 2200 / v1.width) });
+            const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+            const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+            await pg.render({ canvasContext: x, viewport: vp }).promise;
+            await addPageFromCanvas(c, `${f.name}, page ${i} of ${pdf.numPages}`);
+            pg.cleanup();
+          }
+        } else if (/^image\//.test(f.type)) {
+          const bmp = await createImageBitmap(f);
+          const scale = Math.min(1, 2600 / Math.max(bmp.width, bmp.height));
+          const c = document.createElement("canvas"); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+          const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+          await addPageFromCanvas(c, f.name);
+        } else {
+          showNotice(`${f.name} isn't a PDF or an image. Use PDF, PNG, JPG or WebP. (iPhone HEIC photos: share them as JPG first.)`, true);
+        }
+      } catch (e) {
+        showNotice(`Couldn't open ${f.name}: ${e && e.message ? e.message : "the file may be damaged or password-protected."}`, true);
+      }
+    }
+  } finally {
+    S.loading--;
+    updateBar();
+  }
+}
+
+// ---------- Reading with Claude ----------
+function buildPrompt(nStrips) {
+  const src = BY_ID[S.source] || BY_ID.concert;
+  const ctx = headerContext();
+  const ctxText = ctx
+    ? `The previous page ended in ${ctx.K ? "key K:" + ctx.K : "an unknown key"}${ctx.M ? ", meter M:" + ctx.M : ""}${ctx.L ? ", note length L:" + ctx.L : ""}. If this page does not restate the key or time signature, the music continues in these, so use them.`
+    : "This is the first page being read.";
+  return `You are an expert music engraver doing optical music recognition.
+
+${nStrips > 1 ? `The ${nStrips} images are horizontal strips of ONE page of sheet music, in order from top to bottom. Together they show the whole page; no system is repeated between strips.` : "The image is one page of sheet music."}
+
+Transcribe every note on the page into ABC notation (standard 2.1), exactly as written. Do not transpose, and do not change octaves. The music is written for: ${src.id === "concert" ? "a concert-pitch instrument" : src.name}.
+
+Rules:
+- Header first: X:1, then T: (title, if shown), C: (composer, if shown), M:, L:, Q: (only if a tempo is shown), and K: last. The K: line must name the key signature and the clef as written, for example K:Bb clef=bass.
+- Pitch is absolute, whatever the clef: C is middle C, c is the C above it, C, is the C below it. In bass clef the middle line is D, and the top line is A,. In alto clef the middle line is C. In tenor clef the middle line is A,.
+- If each system has more than one staff (piano, choir, score), declare each staff in the header before K:, like V:1 clef=treble and V:2 clef=bass, then write each system as a block: a line starting [V:1], then a line starting [V:2]. With one staff, do not use V:.
+- Write one ABC line per system on the page, ending with the bar line that ends that system.
+- Keep: accidentals (^ = _), ties (-), slurs ( ), tuplets (3, rests z, whole-bar rests, repeats |: :| and endings [1 [2, dynamics like !p! !mf! !f! !<(! !<)!, staccato (.), !accent!, !fermata!, chord symbols in quotes like "Am7", grace notes {g}, and lyrics as w: lines under their music line.
+- Key or meter changes mid-piece go inline, like [K:G] or [M:3/4].
+- Count every bar: its notes must add up to the time signature (pickup bars excepted). Recheck any bar that doesn't before you answer.
+
+${ctxText}
+
+Reply with only a JSON object, no other text:
+{"abc": "the full ABC with \\n between lines", "title": "title if shown, else empty", "confidence": "high" or "medium" or "low", "note": "one short sentence on anything you could not read clearly, else empty"}
+If the page has no music on it, reply {"abc": "", "title": "", "confidence": "high", "note": "No music on this page."}`;
+}
+
+function kick() {
+  if (!S.running && sampleFn && S.pages.some(p => p.status === "waiting")) readAll();
+  updateBar();
+}
+async function readAll() {
+  if (S.running) return;
+  if (!sampleFn) { showNotice(claudeChecked ? "Reading pages needs Claude, which isn't available in this view. Open this page in Claude while signed in, or use \"Type notation instead\"." : "Connecting to Claude. Try again in a moment.", true); return; }
+  S.running = true; S.stopRequested = false;
+  updateBar();
+  try {
+    let page;
+    while (!S.stopRequested && (page = S.pages.find(p => p.status === "waiting"))) {
+      const ok = await readPage(page);
+      if (!ok) break;
+    }
+  } finally {
+    S.running = false; S.ctl = null;
+    updateBar();
+  }
+}
+async function readPage(page) {
+  page.status = "reading"; page.note = ""; renderPage(page); updateBar();
+  const ctl = new AbortController(); S.ctl = ctl;
+  try {
+    const max = sampleLimits && sampleLimits.images ? sampleLimits.images.maxCount : 1;
+    const strips = await splitStrips(page.src, Math.max(1, Math.min(3, max)));
+    const res = await sampleFn.json(buildPrompt(strips.length), { images: strips, modelTier: "complex", signal: ctl.signal });
+    if (!res || typeof res !== "object" || typeof res.abc !== "string") throw { code: "invalid_json" };
+    page.abc = res.abc.replace(/\r\n/g, "\n").trim();
+    page.conf = ["high", "medium", "low"].includes(res.confidence) ? res.confidence : "medium";
+    page.note = typeof res.note === "string" ? res.note.slice(0, 300) : "";
+    if (typeof res.title === "string" && res.title.trim()) page.title = res.title.trim().slice(0, 120);
+    page.status = page.abc ? "done" : "empty";
+    renderPage(page);
+    return true;
+  } catch (e) {
+    const code = e && e.code;
+    if (code === "cancelled") { page.status = "waiting"; renderPage(page); return false; }
+    if (code === "not_granted" || code === "sampling_disabled" || code === "not_declared" || code === "capability_disabled" || code === "capability_removed") {
+      page.status = "waiting"; renderPage(page);
+      showNotice("Claude isn't allowed to read pages in this view. You can still type or paste notation with \"Type notation instead\".", true);
+      sampleFn = null; return false;
+    }
+    if (code === "images_unavailable") {
+      page.status = "waiting"; renderPage(page);
+      showNotice("This view can't send images to Claude. Open the page in the Claude app or claude.ai to read scans.", true);
+      return false;
+    }
+    if (code === "rate_limited") {
+      page.status = "waiting"; renderPage(page);
+      showNotice(e.reason === "usage_limit" ? "You've reached your Claude usage limit. Press Read pages again once it resets." : "Claude is busy with too many requests. Wait a minute, then press Read pages.", true);
+      return false;
+    }
+    if (code === "session_expired") {
+      page.status = "waiting"; renderPage(page);
+      showNotice("Your Claude session expired. Sign in again, then press Read pages.", true);
+      return false;
+    }
+    page.status = "error";
+    page.note = code === "invalid_json" ? "Claude's answer wasn't usable notation." :
+      code === "refused" ? "Claude declined to read this page." :
+      code === "image_rejected" ? "This image couldn't be sent. Try a smaller or clearer copy." :
+      "The read was interrupted.";
+    renderPage(page);
+    return true;
+  } finally {
+    if (S.ctl === ctl) S.ctl = null;
+  }
+}
+
+// ---------- Rendering ----------
+function chipFor(p) {
+  if (p.example) return ["example", "Example"];
+  switch (p.status) {
+    case "waiting": return ["waiting", "Waiting"];
+    case "reading": return ["reading", "Reading"];
+    case "error": return ["error", "Couldn't read"];
+    case "empty": return ["waiting", "No music found"];
+    case "done":
+      if (p.conf === "edited") return ["done", "Edited"];
+      if (p.conf === "low") return ["low", "Check this page"];
+      return ["done", "Converted"];
+  }
+  return ["waiting", ""];
+}
+function renderPages() {
+  const host = $("pages");
+  host.textContent = "";
+  S.pages.forEach((p, i) => { p.index = i + 1; p.node = buildPage(p); host.append(p.node); renderResult(p); });
+  updateBar();
+}
+function renderPage(p) {
+  if (!p.node) return renderPages();
+  const fresh = buildPage(p);
+  p.node.replaceWith(fresh); p.node = fresh;
+  renderResult(p);
+}
+function buildPage(p) {
+  const art = el("article", "page");
+  const head = el("div", "page-head");
+  head.append(el("span", "label", "Page " + p.index));
+  head.append(el("h3", null, p.title || p.name));
+  head.append(el("span", "spacer"));
+  const [cls, txt] = chipFor(p);
+  head.append(el("span", "chip " + cls, txt));
+  if (!p.example && sampleFn && p.src && (p.status === "done" || p.status === "error" || p.status === "empty")) {
+    const again = el("button", "small", "Read again");
+    again.type = "button";
+    again.disabled = S.running;
+    again.onclick = () => { p.status = "waiting"; p.conf = ""; renderPage(p); kick(); };
+    head.append(again);
+  }
+  const rm = el("button", "small", "Remove"); rm.type = "button";
+  rm.disabled = p.status === "reading";
+  rm.onclick = () => { S.pages = S.pages.filter(q => q !== p); renderPages(); };
+  head.append(rm);
+  art.append(head);
+
+  const body = el("div", "page-body");
+  const orig = el("div", "orig");
+  orig.append(el("span", "label", "Original"));
+  if (p.thumb) { const img = el("img"); img.src = p.thumb; img.alt = "Scan of " + p.name; orig.append(img); }
+  else orig.append(el("div", "placeholder", p.example ? "Sample melody, written in treble clef at concert pitch. Upload your own music to replace it." : "Typed in by hand"));
+  body.append(orig);
+
+  const res = el("div", "result");
+  res.append(el("div", "result-meta"));
+  const sheet = el("div", "sheet"); sheet.id = "sheet-" + p.id;
+  res.append(sheet);
+  if (p.note) res.append(el("p", "page-note", p.note));
+  if (p.status === "done" || p.status === "empty" || p.status === "error") {
+    const det = el("details", "fix");
+    if (p.openEditor) det.open = true;
+    det.addEventListener("toggle", () => { p.openEditor = det.open; });
+    det.append(el("summary", null, "Fix the notation"));
+    const inner = el("div", "inner");
+    inner.append(el("p", "hint", "This is the original as read from the page, in ABC notation. Edit a note here and the converted sheet updates."));
+    const ta = el("textarea"); ta.id = "abc-" + p.id; ta.value = p.abc; ta.spellcheck = false;
+    ta.setAttribute("aria-label", "ABC notation for page " + p.index);
+    let t;
+    ta.addEventListener("input", () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        p.abc = ta.value; if (!p.example) p.conf = "edited";
+        if (p.status !== "done") { p.status = "done"; renderPage(p); return; }
+        renderResult(p);
+        const chip = p.node.querySelector(".chip"); const [c2, t2] = chipFor(p); chip.className = "chip " + c2; chip.textContent = t2;
+      }, 350);
+    });
+    inner.append(ta);
+    inner.append(el("div", "warnings"));
+    det.append(inner);
+    res.append(det);
+  }
+  body.append(res);
+  art.append(body);
+  return art;
+}
+function renderResult(p) {
+  if (!p.node) return;
+  const sheet = p.node.querySelector(".sheet");
+  const meta = p.node.querySelector(".result-meta");
+  const warn = p.node.querySelector(".warnings");
+  meta.textContent = "";
+  sheet.className = "sheet"; sheet.textContent = "";
+  p.visual = null; p.plan = null;
+  if (p.status === "waiting") { sheet.classList.add("empty"); sheet.textContent = sampleFn ? "Waiting its turn. Pages are read one at a time." : (claudeChecked ? "Press Read pages when Claude is available, or use Type notation instead." : "Waiting to read."); return; }
+  if (p.status === "reading") {
+    sheet.classList.add("empty");
+    const m = el("div", "reading-msg"); const d = el("span", "dots"); d.append(el("i"), el("i"), el("i"));
+    m.append(d, el("span", null, "Reading the notes. This usually takes 30 to 90 seconds per page."));
+    sheet.append(m); return;
+  }
+  if (!p.abc || !p.abc.trim()) { sheet.classList.add("empty"); sheet.textContent = p.status === "error" ? "Nothing to show yet. Read the page again, or type the notation below." : "No music on this page."; return; }
+  if (!window.ABCJS) { sheet.classList.add("empty"); sheet.textContent = "The music engraver didn't load. Reload the page."; return; }
+  const pl = plan(p.abc);
+  p.plan = pl;
+  const a = el("span"); a.append(el("b", null, pl.target.name)); meta.append(a);
+  meta.append(el("span", null, CLEF_NAME[pl.clef]));
+  meta.append(el("span", null, describeShift(pl.semis)));
+  try {
+    const vo = ABCJS.renderAbc(sheet, pl.text, { visualTranspose: pl.semis, staffwidth: 760, responsive: "resize", paddingtop: 6, paddingbottom: 6, paddingleft: 6, paddingright: 6 });
+    p.visual = vo && vo[0];
+    if (warn) {
+      warn.textContent = "";
+      const ws = (p.visual && p.visual.warnings) || [];
+      ws.slice(0, 6).forEach(w => warn.append(el("span", null, new DOMParser().parseFromString(String(w), "text/html").body.textContent)));
+      if (ws.length > 6) warn.append(el("span", null, `and ${ws.length - 6} more`));
+    }
+  } catch (e) {
+    sheet.classList.add("empty");
+    sheet.textContent = "This notation couldn't be drawn. Check it under Fix the notation.";
+  }
+}
+function renderAllResults() { S.pages.forEach(renderResult); }
+
+// ---------- Bar & notices ----------
+function updateBar() {
+  const waiting = S.pages.filter(p => p.status === "waiting").length;
+  const done = S.pages.filter(p => p.status === "done" && !p.example).length;
+  const total = S.pages.filter(p => !p.example).length;
+  $("read").hidden = S.running;
+  $("read").disabled = !waiting;
+  $("stop").hidden = !S.running;
+  let msg = "";
+  if (S.loading) msg = "Opening your file…";
+  else if (S.running) { const r = S.pages.find(p => p.status === "reading"); msg = r ? `Reading page ${r.index} of ${total}. ${done} done.` : "Reading…"; }
+  else if (!total) msg = "Showing an example. Add your own music above.";
+  else if (waiting) msg = `${done} of ${total} pages converted. ${waiting} waiting.`;
+  else msg = `${done} of ${total} pages converted.`;
+  $("progress").textContent = msg;
+  const any = S.pages.some(p => p.status === "done" && p.abc);
+  $("dl-pdf").disabled = !any || !downloads || !window.jspdf;
+  $("dl-abc").disabled = !any || !downloads;
+  $("copy-abc").disabled = !any;
+  $("clear").disabled = !S.pages.length || S.running;
+  $("dl-pdf").title = downloads ? "" : "Downloads work when this page is open in Claude.";
+  $("dl-abc").title = $("dl-pdf").title;
+}
+function showNotice(text, isErr) { const n = $("notice"); n.textContent = text; n.className = "notice" + (isErr ? " err" : ""); n.hidden = false; }
+function hideNotice() { $("notice").hidden = true; }
+
+// ---------- Export ----------
+function exportAbc() {
+  const parts = [];
+  let n = 0;
+  S.pages.forEach(p => {
+    if (p.status !== "done" || !p.abc || !p.plan) return;
+    n++;
+    let txt = p.plan.text;
+    if (p.plan.semis && ABCJS.strTranspose) {
+      // strTranspose needs the untransposed tune, not the rendering made with visualTranspose.
+      try { txt = ABCJS.strTranspose(p.plan.text, ABCJS.parseOnly(p.plan.text), p.plan.semis); }
+      catch (e) { txt = `%%transpose ${p.plan.semis}\n` + p.plan.text; }
+    }
+    txt = /^X:/m.test(txt) ? txt.replace(/^X:.*$/m, "X:" + n) : `X:${n}\n` + txt;
+    parts.push(`% Page ${p.index}: ${p.name} — for ${p.plan.target.name}, ${CLEF_NAME[p.plan.clef].toLowerCase()}\n` + txt.trim());
+  });
+  return parts.join("\n\n") + "\n";
+}
+function baseName() {
+  const first = S.pages.find(p => p.status === "done" && p.abc);
+  const t = (first && (first.title || first.name)) || "music";
+  const tgt = (BY_ID[S.target] || {}).name || "converted";
+  return `${t.replace(/\.[a-z0-9]+$/i, "").replace(/, page.*$/, "")} - ${tgt}`.replace(/[\\/:*?"<>|\u266D]+/g, m => m.includes("\u266D") ? "b" : "").slice(0, 120);
+}
+async function svgToPng(svg) {
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const w = (vb && vb.width) || svg.getBoundingClientRect().width;
+  const h = (vb && vb.height) || svg.getBoundingClientRect().height;
+  const clone = svg.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", w); clone.setAttribute("height", h);
+  clone.setAttribute("color", "#111111");
+  clone.style.color = "#111111";
+  const str = new XMLSerializer().serializeToString(clone);
+  const url = URL.createObjectURL(new Blob([str], { type: "image/svg+xml" }));
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const sc = 3, c = document.createElement("canvas"); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return { data: c.toDataURL("image/jpeg", 0.92), w, h };
+  } finally { URL.revokeObjectURL(url); }
+}
+async function exportPdf() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "pt", format: "letter" });
+  const PW = 612, PH = 792, M = 42;
+  let first = true;
+  for (const p of S.pages) {
+    if (p.status !== "done" || !p.abc || !p.node) continue;
+    const svg = p.node.querySelector(".sheet svg");
+    if (!svg) continue;
+    const img = await svgToPng(svg);
+    if (!first) doc.addPage();
+    first = false;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(110);
+    doc.text(`Page ${p.index} · ${p.plan.target.name} · ${CLEF_NAME[p.plan.clef]} · ${describeShift(p.plan.semis)}`, M, M - 14);
+    let w = PW - 2 * M, h = img.h * w / img.w;
+    const maxH = PH - 2 * M;
+    if (h > maxH) { w = w * maxH / h; h = maxH; }
+    doc.addImage(img.data, "JPEG", M, M, w, h);
+  }
+  return doc.output("blob");
+}
+async function save(filename, data, btn) {
+  if (!downloads) return;
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Preparing…";
+  try {
+    const d = typeof data === "function" ? await data() : data;
+    await downloads.save({ filename, data: d });
+    hideNotice();
+  } catch (e) {
+    const code = e && e.code;
+    if (code !== "declined") showNotice(code === "rate_limited" ? "A download is already waiting for your answer." : code === "host_unavailable" ? "This app can't save files. Open the page in a browser or on a computer to download." : "The download didn't go through. Try again.", true);
+  } finally { btn.textContent = label; updateBar(); }
+}
+$("dl-abc").onclick = e => save(baseName() + ".abc.txt", exportAbc(), e.currentTarget);
+$("dl-pdf").onclick = e => save(baseName() + ".pdf", exportPdf, e.currentTarget);
+$("copy-abc").onclick = async () => {
+  const text = exportAbc();
+  const box = $("output-box"), ta = $("output-text");
+  try { await navigator.clipboard.writeText(text); showNotice("Copied the converted notation."); box.hidden = true; }
+  catch (e) { ta.value = text; box.hidden = false; ta.focus(); ta.select(); }
+};
+
+// ---------- Wiring ----------
+$("file").addEventListener("change", e => { loadFiles(e.target.files); e.target.value = ""; });
+const drop = $("drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => loadFiles(e.dataTransfer && e.dataTransfer.files));
+$("read").onclick = () => { hideNotice(); readAll(); };
+$("stop").onclick = () => { S.stopRequested = true; if (S.ctl) S.ctl.abort(); };
+$("clear").onclick = () => { S.pages = []; renderPages(); };
+$("add-typed").onclick = () => {
+  S.pages = S.pages.filter(p => !p.example);
+  const p = { id: ++uid, name: "Typed notation", thumb: null, src: null, status: "done", conf: "edited", note: "", openEditor: true,
+    abc: "X:1\nT:My tune\nM:4/4\nL:1/4\nK:C clef=treble\nC D E F | G A B c |]" };
+  S.pages.push(p);
+  renderPages();
+  const ta = document.getElementById("abc-" + p.id); if (ta) ta.focus();
+};
+
+if (window.pdfjsLib && window.pdfjsWorker) { /* the worker runs on the main thread via the global */ }
+
+// Example page so the tool shows what it does.
+S.pages.push({ id: ++uid, name: "Ode to Joy", title: "Example: Ode to Joy", example: true, thumb: null, src: null, status: "done", conf: "high", abc: EXAMPLE_ABC, note: "" });
+renderMinis();
+renderPages();
+
+(async () => {
+  try {
+    if (window.claude && window.claude.use) {
+      const [s, d] = await Promise.all([claude.use("sample"), claude.use("downloads")]);
+      sampleFn = s; downloads = d;
+      if (sampleFn) sampleLimits = await sampleFn.limits().catch(() => null);
+    }
+  } catch (e) { /* run without Claude */ }
+  claudeChecked = true;
+  renderPages();
+  kick();
+})();
+})();
+</script>
